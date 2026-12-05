@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Трекер подписок — управление подписками и контроль расходов.">
+    <title>Трекер подписок</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="favicon.png">
+</head>
+<body>
+
+    <header class="header">
+        <div class="container header-inner">
+            <div>
+                <span class="header-badge">Личные финансы</span>
+                <h1>Трекер подписок</h1>
+                <p>Управляйте подписками и контролируйте регулярные списания</p>
+            </div>
+            <div class="header-actions">
+                <button type="button" id="themeToggle" class="btn-ghost" title="Переключить тему">
+                    🌙 Тёмная тема
+                </button>
+                <button type="button" id="exportBtn" class="btn-ghost" title="Скачать резервную копию">
+                    ↓ Экспорт
+                </button>
+                <label for="importInput" class="btn-ghost" title="Загрузить резервную копию">
+                    ↑ Импорт
+                    <input type="file" id="importInput" accept=".json" hidden>
+                </label>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <!-- Итоги расходов -->
+       <!-- Итоги расходов -->
+        <section class="summary" aria-label="Общие расходы">
+            <div class="summary-cards">
+                <!-- Карточка 1 -->
+                <div class="summary-card">
+                    <div class="summary-card-header">
+                        <h3>Расходы в месяц</h3>
+                        <span class="summary-icon" aria-hidden="true">📅</span>
+                    </div>
+                    <p id="monthlyTotal">0 ₽</p>
+                    <span class="summary-sub" id="activeCountText">0 активных подписок</span>
+
+                    <div class="budget-box">
+                        <div class="budget-top">
+                            <label for="monthlyBudgetInput" class="budget-label">Лимит в месяц</label>
+                            <div class="budget-field">
+                                <input
+                                    type="number"
+                                    id="monthlyBudgetInput"
+                                    class="budget-input"
+                                    min="0"
+                                    step="100"
+                                    placeholder="Без лимита"
+                                    aria-label="Месячный лимит расходов в рублях"
+                                >
+                                <span class="budget-unit" aria-hidden="true">₽</span>
+                                <button type="button" id="clearBudgetBtn" class="budget-clear" title="Сбросить лимит" hidden>
+                                    ×
+                                </button>
+                            </div>
+                        </div>
+                        <div class="budget-progress-wrap" id="budgetProgressWrap" hidden>
+                            <div class="budget-track">
+                                <div class="budget-fill" id="budgetFill"></div>
+                            </div>
+                            <span class="budget-status" id="budgetStatusText"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Карточка 2 -->
+                <div class="summary-card">
+                    <div class="summary-card-header">
+                        <h3>Расходы в год</h3>
+                        <span class="summary-icon" aria-hidden="true">📊</span>
+                    </div>
+                    <p id="yearlyTotal">0 ₽</p>
+                    <span class="summary-sub" id="nextChargeHint">Ближайших списаний нет</span>
+                </div>
+
+                <!-- Карточка 3 -->
+                <div class="summary-card">
+                    <div class="summary-card-header">
+                        <h3>Ближайшие 7 дней</h3>
+                        <span class="summary-icon" aria-hidden="true">⏰</span>
+                    </div>
+                    <p id="weekTotal">0 ₽</p>
+                    <span class="summary-sub" id="weekCountText">Списаний на неделе нет</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Аналитика по категориям -->
+        <section class="card category-breakdown" id="categoryBreakdown" aria-label="Расходы по категориям" hidden>
+            <div class="breakdown-header">
+                <h3>Структура расходов в месяц</h3>
+                <span class="breakdown-hint" id="topCategoryHint"></span>
+            </div>
+            <div class="breakdown-bar" id="breakdownBar"></div>
+            <div class="breakdown-legend" id="breakdownLegend"></div>
+        </section>
+
+        <!-- Сворачиваемая панель курсов валют -->
+        <section class="card rates-bar" id="ratesBar" aria-label="Курсы валют">
+            <div class="rates-top">
+                <span class="rates-title">Курс для пересчёта итогов в ₽:</span>
+                <button type="button" id="toggleRatesBtn" class="rates-toggle" aria-expanded="true">
+                    Свернуть
+                </button>
+            </div>
+            <div class="rates-inputs" id="ratesInputs">
+                <label class="rate-field">
+                    <span>1 USD =</span>
+                    <input type="number" id="rateUsd" min="0.01" step="0.1" value="95">
+                    <span>₽</span>
+                </label>
+                <label class="rate-field">
+                    <span>1 EUR =</span>
+                    <input type="number" id="rateEur" min="0.01" step="0.1" value="103">
+                    <span>₽</span>
+                </label>
+            </div>
+        </section>
+
+        <!-- Форма добавления / редактирования подписки -->
+        <section class="card add-subscription" id="formCard">
+            <div class="section-header">
+                <h2 id="formTitle">Добавить подписку</h2>
+                <span class="edit-badge" id="editBadge" hidden>Режим редактирования</span>
+            </div>
+
+            <!-- Быстрые шаблоны подписок -->
+            <div class="presets-bar" id="presetsBar" aria-label="Быстрые шаблоны подписок">
+                <span class="presets-label">Быстро подставить:</span>
+                <div class="presets-list" id="presetsList"></div>
+            </div>
+
+            <form id="subscriptionForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="name">Название подписки</label>
+                        <input
+                            type="text"
+                            id="name"
+                            placeholder="Например, Netflix или Яндекс Плюс"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="note">Заметка / аккаунт (необязательно)</label>
+                        <input
+                            type="text"
+                            id="note"
+                            placeholder="Например, карта *4821 или work@mail.ru"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="category">Категория</label>
+                        <select id="category" required>
+                            <option value="streaming">Стриминг и музыка</option>
+                            <option value="ai_work">ИИ и работа</option>
+                            <option value="cloud">Облако и софт</option>
+                            <option value="telecom">Связь и интернет</option>
+                            <option value="games">Игры</option>
+                            <option value="other" selected>Другое</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="price">Цена</label>
+                        <input
+                            type="number"
+                            id="price"
+                            placeholder="0.00"
+                            min="0.01"
+                            step="0.01"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="currency">Валюта</label>
+                        <select id="currency" required>
+                            <option value="RUB">RUB (₽)</option>
+                            <option value="USD">USD ($)</option>
+                            <option value="EUR">EUR (€)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="nextPayment">Дата следующего списания</label>
+                        <input
+                            type="date"
+                            id="nextPayment"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="period">Периодичность</label>
+                        <select id="period" required>
+                            <option value="month">Ежемесячно</option>
+                            <option value="year">Ежегодно</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" id="cancelEditBtn" class="btn-secondary" hidden>
+                        Отмена
+                    </button>
+                    <button type="submit" id="addButton">
+                        + Добавить подписку
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Таблица подписок -->
+        <section class="card subscriptions">
+            <div class="table-toolbar">
+                <h2>Мои подписки</h2>
+
+                <div class="toolbar-controls">
+                    <input
+                        type="search"
+                        id="searchInput"
+                        placeholder="Поиск по названию или заметке..."
+                        aria-label="Поиск по названию или заметке"
+                    >
+
+                    <select id="filterCategory" aria-label="Фильтр по категории">
+                        <option value="all">Все категории</option>
+                        <option value="streaming">Стриминг и музыка</option>
+                        <option value="ai_work">ИИ и работа</option>
+                        <option value="cloud">Облако и софт</option>
+                        <option value="telecom">Связь и интернет</option>
+                        <option value="games">Игры</option>
+                        <option value="other">Другое</option>
+                    </select>
+
+                    <select id="filterStatus" aria-label="Фильтр по статусу">
+                        <option value="all">Все статусы</option>
+                        <option value="active">Только активные</option>
+                        <option value="paused">На паузе</option>
+                    </select>
+
+                    <select id="filterPeriod" aria-label="Фильтр по периоду">
+                        <option value="all">Все периоды</option>
+                        <option value="month">Ежемесячные</option>
+                        <option value="year">Ежегодные</option>
+                    </select>
+
+                    <select id="sortBy" aria-label="Сортировка">
+                        <option value="dateAsc">Сначала ближайшие</option>
+                        <option value="priceDesc">Сначала дорогие</option>
+                        <option value="priceAsc">Сначала дешёвые</option>
+                        <option value="nameAsc">По названию (А–Я)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Название и заметка</th>
+                            <th>Цена</th>
+                            <th>Следующее списание</th>
+                            <th>Периодичность</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="subscriptionsList">
+                        <!-- Подписки добавляются через JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <p id="emptyMessage">
+                Пока подписок нет. Добавьте первую подписку выше!
+            </p>
+        </section>
+
+    </main>
+
+    <!-- Плашка отмены удаления (Undo) -->
+    <div class="undo-toast" id="undoToast" role="status" aria-live="polite" hidden>
+        <span id="undoText">Подписка удалена</span>
+        <button type="button" id="undoBtn" class="undo-btn">Вернуть</button>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <p>© 2026 Трекер подписок. Данные хранятся локально в вашем браузере.</p>
+        </div>
+    </footer>
+
+    <script src="app.js"></script>
+
+</body>
+</html>
